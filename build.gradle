@@ -78,15 +78,13 @@ tasks.register('e3Jar', Jar) {
 tasks.register('s2War', War) {
     archiveFileName = "s2.war"
 
-    // [수정] 클래스 파일을 WEB-INF/classes 하위로 강제 이동
     into('WEB-INF/classes') {
         from sourceSets.s2.output
+        // [추가] s2가 참조하는 e2의 인터페이스/클래스들을 WAR에 포함시킴
+        from sourceSets.e2.output
     }
 
-    // web.xml 설정
     webXml = file('src/main/webapp/WEB-INF/s2/web.xml')
-
-    // 불필요한 폴더 제외
     rootSpec.exclude 'WEB-INF/s2/**'
     rootSpec.exclude 'WEB-INF/s3/**'
 
@@ -99,10 +97,11 @@ tasks.register('s3War', War) {
 
     into('WEB-INF/classes') {
         from sourceSets.s3.output
+        // [추가] s3가 참조하는 e3의 인터페이스/클래스들을 WAR에 포함시킴
+        from sourceSets.e3.output
     }
 
     webXml = file('src/main/webapp/WEB-INF/s3/web.xml')
-
     rootSpec.exclude 'WEB-INF/s2/**'
     rootSpec.exclude 'WEB-INF/s3/**'
 
