@@ -1,0 +1,114 @@
+plugins {
+    id 'java'
+    id 'war'
+}
+
+group = 'com.jeus'
+version = '1.0'
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+/* 1. 소스셋을 먼저 정의하여 e2j21 등의 이름을 Gradle이 알게 합니다. */
+sourceSets {
+    e2j8 {
+        java { srcDirs = ['src/main/java']; include 'com/jeus/ejb2/jdk8/**' }
+    }
+    e2j21 {
+        java { srcDirs = ['src/main/java']; include 'com/jeus/ejb2/jdk21/**' }
+    }
+    e3j8 { java { srcDirs = ['src/main/java']; include 'com/jeus/ejb3/jdk8/**' } }
+    e3j21 { java { srcDirs = ['src/main/java']; include 'com/jeus/ejb3/jdk21/**' } }
+
+    s2j8 {
+        java { srcDirs = ['src/main/java']; include 'com/jeus/servlet/jdk8/HelloServlet2.java' }
+    }
+    s3j8 {
+        java { srcDirs = ['src/main/java']; include 'com/jeus/servlet/jdk8/HelloServlet3.java' }
+    }
+    s2j21 {
+        java { srcDirs = ['src/main/java']; include 'com/jeus/servlet/jdk21/HelloServlet2.java' }
+    }
+    s3j21 {
+        java { srcDirs = ['src/main/java']; include 'com/jeus/servlet/jdk21/HelloServlet3.java' }
+    }
+}
+
+/* 2. 그 다음 의존성을 정의합니다. */
+dependencies {
+    // API 공통
+    compileOnly 'jakarta.servlet:jakarta.servlet-api:6.0.0'
+    compileOnly 'javax.servlet:javax.servlet-api:4.0.1'
+    compileOnly 'jakarta.ejb:jakarta.ejb-api:4.0.1'
+    compileOnly 'javax.ejb:javax.ejb-api:3.2.2'
+    compileOnly 'jakarta.annotation:jakarta.annotation-api:2.1.1'
+
+    // 소스셋 간 참조 연결
+    // 'implementation' 대신 'compileClasspath'에 직접 더해주는 방식이 가장 안전합니다.
+    add("s2j21CompileOnly", sourceSets.e2j21.output)
+    add("s3j21CompileOnly", sourceSets.e3j21.output)
+    add("s2j8CompileOnly", sourceSets.e2j8.output)
+    add("s3j8CompileOnly", sourceSets.e3j8.output)
+}
+
+/* 3. 소스셋별 API 상속 설정 */
+configurations.all { conf ->
+    if (conf.name.endsWith("CompileOnly")) {
+        conf.extendsFrom(configurations.compileOnly)
+    }
+}
+
+/*
+ * 기본 artifact 생성 방지
+ */
+tasks.named('jar') { enabled = false; dependsOn 'jarAll' }
+tasks.named('war') { enabled = false; dependsOn 'warAll' }
+
+/*
+ * EJB JAR TASKS
+ */
+def ejbTasks = ['e2j8', 'e2j21', 'e3j8', 'e3j21']
+ejbTasks.each { name ->
+    tasks.register("${name}Jar", Jar) {
+        archiveFileName = "${name}.jar"
+        from sourceSets."${name}".output
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
+}
+
+/*
+ * WAR TASKS
+ */
+def warConfigs = [
+        s2j8: 's2/jdk8', s3j8: 's3/jdk8',
+        s2j21: 's2/jdk21', s3j21: 's3/jdk21'
+]
+
+warConfigs.each { name, xmlPath ->
+    tasks.register("${name}War", War) {
+        archiveFileName = "${name}.war"
+        classpath = sourceSets."${name}".runtimeClasspath
+        from(sourceSets."${name}".output)
+        webInf {
+            from("src/main/webapp/WEB-INF/${xmlPath}") { include 'web.xml' }
+        }
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
+}
+
+/*
+ * 일괄 처리 Tasks
+ */
+tasks.register('jarAll') { dependsOn 'e2j8Jar', 'e2j21Jar', 'e3j8Jar', 'e3j21Jar' }
+tasks.register('warAll') { dependsOn 's2j8War', 's2j21War', 's3j8War', 's3j21War' }
+
+tasks.named('build') {
+    dependsOn 'jarAll', 'warAll'
+}
