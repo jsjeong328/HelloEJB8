@@ -1,9 +1,11 @@
-package com.jeus.servlet.jdk21;
+package com.jeus.servlet;
 
-import jakarta.servlet.*;
-import jakarta.servlet.http.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
 import javax.naming.*;
-import com.jeus.ejb3.jdk21.*; // EJB 3 인터페이스 임포트
+
+import com.jeus.ejb3.HelloWorld3;
+
 import java.io.*;
 import java.util.Hashtable;
 
@@ -14,7 +16,7 @@ public class HelloServlet3 extends HttpServlet {
 
         resp.setContentType("text/html;charset=UTF-8");
         PrintWriter out = resp.getWriter();
-        out.println("<html><body><h2>EJB 3 Client (JDK 21 - jakarta)</h2>");
+        out.println("<html><body><h2>EJB 3 Client (JDK 8 - javax)</h2>");
         out.println("<form>Provider URL: <input type='text' name='url' size='30' value='"+providerUrl+"'><input type='submit' value='Call EJB 3'></form>");
 
         try {
@@ -25,6 +27,7 @@ public class HelloServlet3 extends HttpServlet {
             env.put(Context.SECURITY_CREDENTIALS, "jeus");
 
             InitialContext ctx = new InitialContext(env);
+            // EJB 3는 비즈니스 인터페이스를 바로 lookup
             HelloWorld3 ejb = (HelloWorld3) ctx.lookup("HelloWorld3");
 
             out.println("<h3 style='color:green;'>Result: " + ejb.sayHello() + "</h3>");

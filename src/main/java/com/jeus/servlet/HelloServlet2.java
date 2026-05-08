@@ -1,9 +1,12 @@
-package com.jeus.servlet.jdk8;
+package com.jeus.servlet;
 
 import javax.servlet.*;
 import javax.servlet.http.*;
 import javax.naming.*;
-import com.jeus.ejb2.jdk8.*; // EJB 2 인터페이스 임포트
+
+import com.jeus.ejb2.HelloWorld2;
+import com.jeus.ejb2.HelloWorldHome2;
+
 import java.io.*;
 import java.util.Hashtable;
 

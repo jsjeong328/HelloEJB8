@@ -1,6 +1,6 @@
-package com.jeus.ejb3.jdk21;
+package com.jeus.ejb3;
 
-import jakarta.ejb.Remote;
+import javax.ejb.Remote;
 
 @Remote
 public interface HelloWorld3 {

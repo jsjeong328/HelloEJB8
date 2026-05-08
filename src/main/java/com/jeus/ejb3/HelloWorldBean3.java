@@ -1,4 +1,4 @@
-package com.jeus.ejb3.jdk8;
+package com.jeus.ejb3;
 
 import javax.ejb.Stateless;
 

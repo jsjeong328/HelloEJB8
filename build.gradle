@@ -10,104 +10,115 @@ repositories {
     mavenCentral()
 }
 
+// JDK 8 고정 설정
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(8)
     }
 }
 
-/* 1. 소스셋을 먼저 정의하여 e2j21 등의 이름을 Gradle이 알게 합니다. */
+/*
+ * 1. 소스셋 정의
+ * 각 결과물에 들어갈 소스 코드의 범위를 정확하게 지정합니다.
+ */
 sourceSets {
-    e2j8 {
-        java { srcDirs = ['src/main/java']; include 'com/jeus/ejb2/jdk8/**' }
-    }
-    e2j21 {
-        java { srcDirs = ['src/main/java']; include 'com/jeus/ejb2/jdk21/**' }
-    }
-    e3j8 { java { srcDirs = ['src/main/java']; include 'com/jeus/ejb3/jdk8/**' } }
-    e3j21 { java { srcDirs = ['src/main/java']; include 'com/jeus/ejb3/jdk21/**' } }
-
-    s2j8 {
-        java { srcDirs = ['src/main/java']; include 'com/jeus/servlet/jdk8/HelloServlet2.java' }
-    }
-    s3j8 {
-        java { srcDirs = ['src/main/java']; include 'com/jeus/servlet/jdk8/HelloServlet3.java' }
-    }
-    s2j21 {
-        java { srcDirs = ['src/main/java']; include 'com/jeus/servlet/jdk21/HelloServlet2.java' }
-    }
-    s3j21 {
-        java { srcDirs = ['src/main/java']; include 'com/jeus/servlet/jdk21/HelloServlet3.java' }
-    }
+    // EJB 2 소스
+    e2 { java { srcDirs = ['src/main/java']; include 'com/jeus/ejb2/**' } }
+    // EJB 3 소스
+    e3 { java { srcDirs = ['src/main/java']; include 'com/jeus/ejb3/**' } }
+    // Servlet (EJB 2 호출용)
+    s2 { java { srcDirs = ['src/main/java']; include 'com/jeus/servlet/HelloServlet2.java' } }
+    // Servlet (EJB 3 호출용)
+    s3 { java { srcDirs = ['src/main/java']; include 'com/jeus/servlet/HelloServlet3.java' } }
 }
 
-/* 2. 그 다음 의존성을 정의합니다. */
+/*
+ * 2. 의존성 설정
+ * JDK 8 환경이므로 javax 네임스페이스 API만 사용합니다.
+ */
 dependencies {
-    // API 공통
-    compileOnly 'jakarta.servlet:jakarta.servlet-api:6.0.0'
-    compileOnly 'javax.servlet:javax.servlet-api:4.0.1'
-    compileOnly 'jakarta.ejb:jakarta.ejb-api:4.0.1'
-    compileOnly 'javax.ejb:javax.ejb-api:3.2.2'
-    compileOnly 'jakarta.annotation:jakarta.annotation-api:2.1.1'
+    // 공통 Java EE 8 API (javax)
+    def javaxApi = [
+            'javax.servlet:javax.servlet-api:4.0.1',
+            'javax.ejb:javax.ejb-api:3.2.2',
+            'javax.annotation:javax.annotation-api:1.3.2'
+    ]
 
-    // 소스셋 간 참조 연결
-    // 'implementation' 대신 'compileClasspath'에 직접 더해주는 방식이 가장 안전합니다.
-    add("s2j21CompileOnly", sourceSets.e2j21.output)
-    add("s3j21CompileOnly", sourceSets.e3j21.output)
-    add("s2j8CompileOnly", sourceSets.e2j8.output)
-    add("s3j8CompileOnly", sourceSets.e3j8.output)
-}
-
-/* 3. 소스셋별 API 상속 설정 */
-configurations.all { conf ->
-    if (conf.name.endsWith("CompileOnly")) {
-        conf.extendsFrom(configurations.compileOnly)
-    }
-}
-
-/*
- * 기본 artifact 생성 방지
- */
-tasks.named('jar') { enabled = false; dependsOn 'jarAll' }
-tasks.named('war') { enabled = false; dependsOn 'warAll' }
-
-/*
- * EJB JAR TASKS
- */
-def ejbTasks = ['e2j8', 'e2j21', 'e3j8', 'e3j21']
-ejbTasks.each { name ->
-    tasks.register("${name}Jar", Jar) {
-        archiveFileName = "${name}.jar"
-        from sourceSets."${name}".output
-        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    }
-}
-
-/*
- * WAR TASKS
- */
-def warConfigs = [
-        s2j8: 's2/jdk8', s3j8: 's3/jdk8',
-        s2j21: 's2/jdk21', s3j21: 's3/jdk21'
-]
-
-warConfigs.each { name, xmlPath ->
-    tasks.register("${name}War", War) {
-        archiveFileName = "${name}.war"
-        classpath = sourceSets."${name}".runtimeClasspath
-        from(sourceSets."${name}".output)
-        webInf {
-            from("src/main/webapp/WEB-INF/${xmlPath}") { include 'web.xml' }
+    // 모든 소스셋에 공통 API 주입
+    sourceSets.all { ss ->
+        javaxApi.each { api ->
+            add(ss.getCompileOnlyConfigurationName(), api)
         }
-        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     }
+
+    // Servlet 소스셋이 EJB 클래스를 참조할 수 있도록 설정
+    add("s2CompileOnly", sourceSets.e2.output)
+    add("s3CompileOnly", sourceSets.e3.output)
 }
 
 /*
- * 일괄 처리 Tasks
+ * 3. EJB JAR 생성 태스크
  */
-tasks.register('jarAll') { dependsOn 'e2j8Jar', 'e2j21Jar', 'e3j8Jar', 'e3j21Jar' }
-tasks.register('warAll') { dependsOn 's2j8War', 's2j21War', 's3j8War', 's3j21War' }
+tasks.register('e2Jar', Jar) {
+    archiveFileName = "e2.jar"
+    from sourceSets.e2.output
+    // EJB 2.x 설정 파일 포함
+    into('META-INF') {
+        from 'src/main/resources/ejb2'
+        include '*.xml'
+    }
+}
+
+tasks.register('e3Jar', Jar) {
+    archiveFileName = "e3.jar"
+    from sourceSets.e3.output
+    // EJB 3는 어노테이션 기반이므로 별도 XML이 없다면 비워둠
+}
+
+tasks.register('s2War', War) {
+    archiveFileName = "s2.war"
+
+    // [수정] 클래스 파일을 WEB-INF/classes 하위로 강제 이동
+    into('WEB-INF/classes') {
+        from sourceSets.s2.output
+    }
+
+    // web.xml 설정
+    webXml = file('src/main/webapp/WEB-INF/s2/web.xml')
+
+    // 불필요한 폴더 제외
+    rootSpec.exclude 'WEB-INF/s2/**'
+    rootSpec.exclude 'WEB-INF/s3/**'
+
+    classpath = sourceSets.s2.runtimeClasspath.filter { false }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.register('s3War', War) {
+    archiveFileName = "s3.war"
+
+    into('WEB-INF/classes') {
+        from sourceSets.s3.output
+    }
+
+    webXml = file('src/main/webapp/WEB-INF/s3/web.xml')
+
+    rootSpec.exclude 'WEB-INF/s2/**'
+    rootSpec.exclude 'WEB-INF/s3/**'
+
+    classpath = sourceSets.s3.runtimeClasspath.filter { false }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+/*
+ * 5. 일괄 처리 태스크 (IntelliJ Run Anything용)
+ */
+tasks.register('jarAll') { dependsOn 'e2Jar', 'e3Jar' }
+tasks.register('warAll') { dependsOn 's2War', 's3War' }
+
+// 기존 기본 태스크 연결
+tasks.named('jar') { dependsOn 'jarAll'; enabled = false }
+tasks.named('war') { dependsOn 'warAll'; enabled = false }
 
 tasks.named('build') {
     dependsOn 'jarAll', 'warAll'

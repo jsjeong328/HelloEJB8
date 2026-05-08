@@ -1,4 +1,4 @@
-package com.jeus.ejb2.jdk8;
+package com.jeus.ejb2;
 
 import javax.ejb.EJBObject;
 import java.rmi.RemoteException;

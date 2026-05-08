@@ -1,4 +1,4 @@
-package com.jeus.ejb2.jdk8;
+package com.jeus.ejb2;
 import javax.ejb.SessionBean;
 import javax.ejb.SessionContext;
 
