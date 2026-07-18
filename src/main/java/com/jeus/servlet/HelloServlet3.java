@@ -12,7 +12,7 @@ import java.util.Hashtable;
 public class HelloServlet3 extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String providerUrl = req.getParameter("url");
-        if (providerUrl == null || providerUrl.isEmpty()) providerUrl = "localhost:19736";
+        if (providerUrl == null || providerUrl.isEmpty()) providerUrl = "172.21.200.85:22100";
 
         resp.setContentType("text/html;charset=UTF-8");
         PrintWriter out = resp.getWriter();

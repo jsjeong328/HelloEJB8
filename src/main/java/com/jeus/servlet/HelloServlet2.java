@@ -14,7 +14,7 @@ public class HelloServlet2 extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String providerUrl = req.getParameter("url");
         // 기본값 설정 (포트 등은 환경에 맞춰 조절)
-        if (providerUrl == null || providerUrl.isEmpty()) providerUrl = "localhost:19736";
+        if (providerUrl == null || providerUrl.isEmpty()) providerUrl = "172.21.200.85:22100";
 
         resp.setContentType("text/html;charset=UTF-8");
         PrintWriter out = resp.getWriter();
